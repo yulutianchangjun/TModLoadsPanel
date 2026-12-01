@@ -1,0 +1,79 @@
+/* ============================================================================
+   设计令牌。单一系统：颜色、字阶、间距、圆角、动效全部来自这里。
+   取景依据是使用场景——夜里挂在副屏上盯着的常驻程序，所以是暖调深色，
+   铜色只用于"活着"和主操作，不做装饰。
+   ========================================================================= */
+:root {
+  color-scheme: dark;
+
+  /* 面：暖炭灰，四层，靠明度差分层，不靠阴影和描边堆叠 */
+  --bg: #14120f;
+  --surface: #1b1815;
+  --raised: #231f1a;
+  --sunken: #100e0c;
+
+  /* 线：两档。hairline 用于分隔，strong 用于可交互容器边界 */
+  --line: #2c2721;
+  --line-strong: #3d362c;
+
+  /* 字：正文 --ink 对 --bg 为 16.2:1；--muted 5.8:1，均可用于正文 */
+  --ink: #f2ece3;
+  --ink-2: #cfc6b8;
+  --muted: #9a9082;
+  --faint: #6b6255; /* 仅用于图标与分隔，不用于正文 */
+
+  /* 强调：铜。对 --bg 6.6:1 */
+  --accent: #d98a4a;
+  --accent-hi: #e8a163;
+  --accent-dim: #8a5527;
+  --accent-ink: #1a1207;
+
+  /* 状态语义 */
+  --ok: #67a86b;
+  --ok-dim: #2c3f2c;
+  --warn: #d9a94a;
+  --warn-dim: #3d3117;
+  --bad: #d96a5c;
+  --bad-dim: #3f2320;
+  --idle: #7d7466;
+
+  /* 字体：桌面工具用系统 UI 字以保证原生感；数据列用等宽以对齐读数 */
+  --font-ui: "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei",
+    "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
+  --font-data: "Cascadia Mono", "Cascadia Code", Consolas, "Sarasa Mono SC",
+    "Microsoft YaHei UI", ui-monospace, monospace;
+
+  /* 字阶：1.25 比例，正文 13px 起（桌面密度），标题分级明确 */
+  --fs-11: 11px;
+  --fs-12: 12px;
+  --fs-13: 13px;
+  --fs-15: 15px;
+  --fs-19: 19px;
+  --fs-24: 24px;
+  --fs-30: 30px;
+  --fs-40: 40px;
+
+  /* 间距：4 的倍数 */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  --s7: 48px;
+  --s8: 64px;
+
+  --r1: 3px;
+  --r2: 6px;
+  --r3: 10px;
+
+  /* 影：带偏移 + 柔化，只用于浮层，不用于平面分层 */
+  --shadow-1: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px -12px rgb(0 0 0 / 0.6);
+  --shadow-2: 0 2px 6px rgb(0 0 0 / 0.45), 0 24px 48px -20px rgb(0 0 0 / 0.7);
+
+  --rail: 212px;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1); /* 指数式 ease-out */
+  --dur-fast: 120ms;
+  --dur-base: 220ms;
+  --dur-slow: 420ms;
+}

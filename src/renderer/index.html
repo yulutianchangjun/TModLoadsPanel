@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self';"
+    />
+    <title>TModLoads Panel</title>
+    <link rel="stylesheet" href="styles/tokens.css" />
+    <link rel="stylesheet" href="styles/base.css" />
+    <link rel="stylesheet" href="styles/app.css" />
+  </head>
+  <body>
+    <!-- 图标：统一 24 网格、1.5 描边、圆端，一套画风 -->
+    <svg width="0" height="0" aria-hidden="true" style="position: absolute">
+      <defs>
+        <g id="i-overview" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="8.5" />
+          <path d="M12 12l4.2-4.6" />
+          <path d="M12 3.5v1.6M20.5 12h-1.6M12 20.5v-1.6M3.5 12h1.6" />
+        </g>
+        <g id="i-world" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="8.5" />
+          <path d="M3.5 12h17" />
+          <path d="M12 3.5c2.3 2.4 3.5 5.3 3.5 8.5S14.3 18.1 12 20.5c-2.3-2.4-3.5-5.3-3.5-8.5S9.7 5.9 12 3.5z" />
+        </g>
+        <g id="i-mod" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 8.5h6.5V4H4zM13.5 8.5H20V4h-6.5zM4 20h6.5v-4.5H4zM13.5 20H20v-4.5h-6.5z" />
+          <path d="M10.5 11h3M12 9.5v3" />
+        </g>
+        <g id="i-console" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4.5" width="18" height="15" rx="2" />
+          <path d="M6.8 9.5l2.4 2.5-2.4 2.5M11.8 15h5" />
+        </g>
+        <g id="i-backup" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3.5 7.5h17v11a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z" />
+          <path d="M3.5 7.5l1.7-3.2a1 1 0 0 1 .9-.5h11.8a1 1 0 0 1 .9.5l1.7 3.2" />
+          <path d="M9.5 12h5" />
+        </g>
+        <g id="i-settings" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 7.5h6M14.5 7.5H20M4 16.5h9M17.5 16.5H20" />
+          <circle cx="12" cy="7.5" r="2.2" />
+          <circle cx="15" cy="16.5" r="2.2" />
+        </g>
+        <g id="i-play" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M8 5.5l10 6.5-10 6.5z" />
+        </g>
+        <g id="i-stop" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="6.5" y="6.5" width="11" height="11" rx="1.4" />
+        </g>
+        <g id="i-restart" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M19.5 12a7.5 7.5 0 1 1-2.3-5.4" />
+          <path d="M19.8 4.5v4.2h-4.2" />
+        </g>
+        <g id="i-copy" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="9" y="9" width="11" height="11" rx="2" />
+          <path d="M15 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3" />
+        </g>
+        <g id="i-folder" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3.5 7.5a2 2 0 0 1 2-2h3.2l1.8 2.2h8a2 2 0 0 1 2 2v8.3a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z" />
+        </g>
+        <g id="i-plus" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 5.5v13M5.5 12h13" />
+        </g>
+        <g id="i-trash" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4.5 7h15M9.5 7V5.2a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1V7" />
+          <path d="M6.5 7l.8 12a1 1 0 0 0 1 .9h7.4a1 1 0 0 0 1-.9L17.5 7" />
+        </g>
+        <g id="i-undo" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4.5 12a7.5 7.5 0 1 0 2.3-5.4" />
+          <path d="M4.2 4.5v4.2h4.2" />
+        </g>
+        <g id="i-save" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5.5 4.5h9L19.5 9.5v10a1 1 0 0 1-1 1h-13a1 1 0 0 1-1-1v-14a1 1 0 0 1 1-1z" />
+          <path d="M8.5 4.5v4.5h6.5V4.5M8.5 20.5v-5.5h7v5.5" />
+        </g>
+        <g id="i-external" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 4.5h5.5V10" />
+          <path d="M19.5 4.5L12 12" />
+          <path d="M18 14v4.5a1.5 1.5 0 0 1-1.5 1.5H6a1.5 1.5 0 0 1-1.5-1.5V8A1.5 1.5 0 0 1 6 6.5h4" />
+        </g>
+        <g id="i-users" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="9.5" cy="8.5" r="3.2" />
+          <path d="M3.8 19.5a5.8 5.8 0 0 1 11.4 0" />
+          <path d="M16 5.6a3.2 3.2 0 0 1 0 5.8M17.5 14.4a5.8 5.8 0 0 1 2.7 4.6" />
+        </g>
+        <g id="i-check" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 12.5l4.5 4.5L19 7" />
+        </g>
+        <g id="i-alert" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 4.8l8 14.2H4z" />
+          <path d="M12 10v3.6M12 16.4v.1" />
+        </g>
+      </defs>
+    </svg>
+
+    <div class="app">
+      <!-- ------------------------------------------------------------- 左轨 -->
+      <aside class="rail">
+        <div class="brand">
+          <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true">
+            <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2.8l8 4.6v9.2l-8 4.6-8-4.6V7.4z" />
+              <path d="M12 12l8-4.6M12 12v9.2M12 12L4 7.4" />
+            </g>
+          </svg>
+          <div class="brand-text">
+            <span class="brand-name">TModLoads</span>
+            <span class="brand-sub">PANEL</span>
+          </div>
+        </div>
+
+        <nav class="nav" aria-label="主导航">
+          <button class="nav-item" data-route="overview" aria-current="page">
+            <svg viewBox="0 0 24 24"><use href="#i-overview" /></svg><span>总览</span>
+          </button>
+          <button class="nav-item" data-route="worlds">
+            <svg viewBox="0 0 24 24"><use href="#i-world" /></svg><span>世界</span>
+            <span class="nav-count" data-count="worlds"></span>
+          </button>
+          <button class="nav-item" data-route="mods">
+            <svg viewBox="0 0 24 24"><use href="#i-mod" /></svg><span>模组</span>
+            <span class="nav-count" data-count="mods"></span>
+          </button>
+          <button class="nav-item" data-route="console">
+            <svg viewBox="0 0 24 24"><use href="#i-console" /></svg><span>控制台</span>
+          </button>
+          <button class="nav-item" data-route="backups">
+            <svg viewBox="0 0 24 24"><use href="#i-backup" /></svg><span>备份</span>
+            <span class="nav-count" data-count="backups"></span>
+          </button>
+          <button class="nav-item" data-route="settings">
+            <svg viewBox="0 0 24 24"><use href="#i-settings" /></svg><span>设置</span>
+          </button>
+        </nav>
+
+        <div class="rail-status">
+          <div class="rail-status-row">
+            <span class="dot" data-state="stopped" data-rail-dot></span>
+            <span data-rail-state>已停止</span>
+          </div>
+          <div class="rail-meta" data-rail-meta>—</div>
+        </div>
+      </aside>
+
+      <!-- ------------------------------------------------------------- 主区 -->
+      <main class="main">
+        <!-- 总览 -->
+        <section class="view" data-active data-view="overview">
+          <div class="view-head">
+            <div>
+              <h1 class="view-title">正在开放的服务器</h1>
+              <p class="view-sub" data-overview-sub>选一个世界，把面板留在后台，人不在也能继续联机。</p>
+            </div>
+          </div>
+          <div class="view-body selectable">
+            <div class="overview">
+              <div>
+                <div class="stage" data-stage data-live="0">
+                  <div data-stage-body></div>
+                </div>
+              </div>
+              <div class="aside" data-aside></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 世界 -->
+        <section class="view" data-view="worlds">
+          <div class="view-head">
+            <div>
+              <h1 class="view-title">世界</h1>
+              <p class="view-sub">
+                从存档目录读出来的世界。世界格式由服务端内置的泰拉瑞亚版本决定，格式过新的世界服务端读不了。
+              </p>
+            </div>
+            <div class="field-inline">
+              <button class="btn" data-act="reload-worlds">
+                <svg viewBox="0 0 24 24"><use href="#i-restart" /></svg>重新扫描
+              </button>
+              <button class="btn btn-ghost" data-act="open-worlds-dir">
+                <svg viewBox="0 0 24 24"><use href="#i-folder" /></svg>打开目录
+              </button>
+            </div>
+          </div>
+          <div class="view-body selectable"><div data-worlds-list></div></div>
+        </section>
+
+        <!-- 模组 -->
+        <section class="view" data-view="mods">
+          <div class="view-head">
+            <div>
+              <h1 class="view-title">模组</h1>
+              <p class="view-sub">服务端加载的模组。要和朋友一起玩，双方的模组必须一致。</p>
+            </div>
+            <div class="field-inline">
+              <button class="btn" data-act="reload-mods">
+                <svg viewBox="0 0 24 24"><use href="#i-restart" /></svg>重新扫描
+              </button>
+              <button class="btn btn-ghost" data-act="open-mods-dir">
+                <svg viewBox="0 0 24 24"><use href="#i-folder" /></svg>打开目录
+              </button>
+            </div>
+          </div>
+          <div class="view-body selectable"><div data-mods-list></div></div>
+        </section>
+
+        <!-- 控制台 -->
+        <section class="view" data-view="console">
+          <div class="view-head">
+            <div>
+              <h1 class="view-title">控制台</h1>
+              <p class="view-sub">
+                服务端原样的输出。命令直接发给服务端，跟你在它自己的窗口里敲一样。命令用英文——服务端固定以英文运行，否则命令名会被跟着翻译（<code>playing</code> 会变成「游戏中」）。
+              </p>
+            </div>
+          </div>
+          <div class="console-wrap">
+            <div class="console-bar">
+              <span class="tag" data-console-state>未连接</span>
+              <span class="rail-meta" data-console-meta></span>
+              <span class="grow"></span>
+              <button class="btn btn-sm btn-ghost" data-act="console-clear">清屏</button>
+              <button class="btn btn-sm" data-act="console-save">
+                <svg viewBox="0 0 24 24"><use href="#i-save" /></svg>存档
+              </button>
+            </div>
+            <div class="console-log" data-console-log></div>
+            <form class="console-input" data-console-form>
+              <span class="prompt">:</span>
+              <input
+                type="text"
+                data-console-input
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="输入命令，如 say 准备开打 / playing / save"
+                aria-label="服务端命令"
+              />
+            </form>
+          </div>
+        </section>
+
+        <!-- 备份 -->
+        <section class="view" data-view="backups">
+          <div class="view-head">
+            <div>
+              <h1 class="view-title">备份</h1>
+              <p class="view-sub">面板自己拍的快照，和游戏自己产生的回滚包。还原前会先给当前存档留一份。</p>
+            </div>
+            <div class="field-inline">
+              <button class="btn btn-primary" data-act="backup-create">
+                <svg viewBox="0 0 24 24"><use href="#i-plus" /></svg>立即快照
+              </button>
+            </div>
+          </div>
+          <div class="view-body selectable"><div data-backups-list></div></div>
+        </section>
+
+        <!-- 设置 -->
+        <section class="view" data-view="settings">
+          <div class="view-head">
+            <div>
+              <h1 class="view-title">设置</h1>
+              <p class="view-sub">路径全部来自探测或你手动指定，程序里没有任何写死的目录。</p>
+            </div>
+          </div>
+          <div class="view-body selectable"><div data-settings></div></div>
+        </section>
+      </main>
+    </div>
+
+    <div class="toasts" data-toasts></div>
+    <script type="module" src="js/app.js"></script>
+  </body>
+</html>

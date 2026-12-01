@@ -1,0 +1,58 @@
+{
+  "name": "tmodloads-panel",
+  "productName": "TModLoads Panel",
+  "version": "1.0.0",
+  "description": "tModLoader 专用服务器面板 —— 房主离线也能持续联机",
+  "main": "src/main/index.js",
+  "author": "TModLoads Panel",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev",
+    "icon": "node scripts/make-icon.js",
+    "dist": "npm run icon && electron-builder --win --x64"
+  },
+  "devDependencies": {
+    "electron": "^34.0.0",
+    "electron-builder": "^25.0.0"
+  },
+  "build": {
+    "appId": "com.tmodloads.panel",
+    "productName": "TModLoads Panel",
+    "npmRebuild": false,
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**/*",
+      "build/icon.ico",
+      "package.json"
+    ],
+    "asarUnpack": [
+      "**/node_modules/@homebridge/**/*.node",
+      "**/node_modules/@homebridge/**/prebuilds/**"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "TModLoads Panel"
+    }
+  },
+  "dependencies": {
+    "@homebridge/node-pty-prebuilt-multiarch": "^0.15.0"
+  }
+}
