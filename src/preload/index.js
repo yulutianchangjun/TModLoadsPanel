@@ -53,6 +53,7 @@ contextBridge.exposeInMainWorld('panel', {
 
   netInfo: () => call('net:info'),
 
+  writeClipboard: (t) => call('clipboard:write', t),
   openPath: (p) => call('shell:open', p),
   revealPath: (p) => call('shell:reveal', p),
   openConfigFolder: () => call('app:openConfigFolder'),

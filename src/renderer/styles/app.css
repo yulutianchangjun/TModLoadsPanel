@@ -425,12 +425,34 @@
   }
 }
 
+/* 世界名与切换入口同一行：标题占主，切换按钮贴右侧，不抢视线 */
+.stage-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s4);
+}
+
+.stage-switch {
+  flex: none;
+  margin-top: 3px;
+  color: var(--muted);
+}
+.stage-switch:hover {
+  color: var(--ink);
+}
+.stage-switch svg {
+  width: 14px;
+  height: 14px;
+}
+
 .stage-world {
   font-size: var(--fs-30);
   font-weight: 600;
   letter-spacing: -0.028em;
   line-height: 1.15;
   word-break: break-word;
+  min-width: 0;
 }
 
 .stage-world.is-empty {
@@ -565,15 +587,24 @@
   display: flex;
   align-items: center;
   gap: var(--s3);
-  padding: 5px 8px 5px 0;
+  width: 100%;
+  text-align: left;
+  padding: 5px 8px 5px 6px;
   border-radius: var(--r1);
   font-family: var(--font-data);
   font-size: var(--fs-13);
   color: var(--ink);
-  transition: background-color var(--dur-fast) var(--ease);
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
 }
 .addr-row:hover {
   background: var(--raised);
+}
+.addr-row:active {
+  background: var(--surface-2, #231f1a);
+}
+.addr-row:hover .addr-copy {
+  color: var(--accent);
 }
 .addr-kind {
   width: 74px;
@@ -588,8 +619,17 @@
 }
 .addr-copy {
   margin-left: auto;
-  color: var(--faint);
+  display: inline-flex;
+  align-items: center;
+  color: var(--muted);
   transition: color var(--dur-fast) var(--ease);
+}
+
+/* 图标没有显式尺寸会退回默认 300×150，必须钉死 */
+.addr-copy svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
 }
 .addr-copy:hover {
   color: var(--accent);

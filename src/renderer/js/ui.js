@@ -177,10 +177,21 @@ export function dialog({ title, body, confirmText = '确定', cancelText = '取�
 /* --------------------------------------------------------------- 复制 */
 
 export async function copy(text) {
+  const value = String(text ?? '');
   try {
-    await navigator.clipboard.writeText(text);
-    toast('已复制', 'ok');
+    // 优先走主进程剪贴板：file:// 页面不是安全上下文，navigator.clipboard 常常不可用
+    if (window.panel?.writeClipboard) {
+      await window.panel.writeClipboard(value);
+    } else {
+      await navigator.clipboard.writeText(value);
+    }
+    toast(`已复制 ${value}`, 'ok');
   } catch {
-    toast('复制失败，请手动选中', 'err');
+    try {
+      await navigator.clipboard.writeText(value);
+      toast(`已复制 ${value}`, 'ok');
+    } catch {
+      toast('复制失败，请手动选中', 'err');
+    }
   }
 }

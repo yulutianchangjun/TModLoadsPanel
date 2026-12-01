@@ -1,5 +1,5 @@
 'use strict';
-const { app, BrowserWindow, ipcMain, dialog, shell, Tray, Menu, nativeImage, powerSaveBlocker, screen } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, Tray, Menu, nativeImage, powerSaveBlocker, screen, clipboard } = require('electron');
 const fs = require('fs');
 const path = require('path');
 
@@ -407,6 +407,13 @@ handle('net:info', async () => {
 handle('shell:open', (target) => shell.openPath(target));
 handle('shell:reveal', (target) => {
   shell.showItemInFolder(target);
+});
+
+// 渲染层用 file:// 加载，不是安全上下文，navigator.clipboard 经常直接不可用，
+// 所以复制统一走主进程的剪贴板
+handle('clipboard:write', (text) => {
+  clipboard.writeText(String(text ?? ''));
+  return true;
 });
 
 handle('app:openConfigFolder', () => shell.openPath(app.getPath('userData')));

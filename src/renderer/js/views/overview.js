@@ -128,44 +128,26 @@ function addressBlock() {
   const lan = (state.net.lan || []).filter((a) => !a.linkLocal).slice(0, 2);
   const rows = [];
 
-  for (const a of lan) {
-    rows.push(
-      h(
-        'div',
-        { class: 'addr-row' },
-        h('span', { class: 'addr-kind' }, a.virtual ? '虚拟网卡' : '局域网'),
-        h('span', { class: 'addr-value' }, `${a.address}:${port}`),
-        h(
-          'button',
-          {
-            class: 'addr-copy btn-ghost',
-            title: '复制地址',
-            onclick: () => copy(`${a.address}:${port}`),
-          },
-          icon('copy')
-        )
-      )
+  // 整行就是一个复制按钮：发给别人时点一下就走，不用先瞄再对准小图标
+  const addrRow = (kind, addressText) =>
+    h(
+      'button',
+      {
+        class: 'addr-row',
+        title: `点击复制 ${addressText}`,
+        onclick: () => copy(addressText),
+      },
+      h('span', { class: 'addr-kind' }, kind),
+      h('span', { class: 'addr-value' }, addressText),
+      h('span', { class: 'addr-copy' }, icon('copy'))
     );
+
+  for (const a of lan) {
+    rows.push(addrRow(a.virtual ? '虚拟网卡' : '局域网', `${a.address}:${port}`));
   }
 
   if (state.net.publicIp) {
-    rows.push(
-      h(
-        'div',
-        { class: 'addr-row' },
-        h('span', { class: 'addr-kind' }, '公网'),
-        h('span', { class: 'addr-value' }, `${state.net.publicIp}:${port}`),
-        h(
-          'button',
-          {
-            class: 'addr-copy btn-ghost',
-            title: '复制地址',
-            onclick: () => copy(`${state.net.publicIp}:${port}`),
-          },
-          icon('copy')
-        )
-      )
-    );
+    rows.push(addrRow('公网', `${state.net.publicIp}:${port}`));
   }
 
   if (!rows.length) {
@@ -179,7 +161,7 @@ function addressBlock() {
       'div',
       { class: 'sect-head' },
       h('h2', { class: 'sect-title' }, '连接地址'),
-      h('span', { class: 'sect-note' }, `端口 ${port}`)
+      h('span', { class: 'sect-note' }, `点一下复制 · 端口 ${port}`)
     ),
     h('div', { class: 'addr-list' }, ...rows),
     h(
@@ -200,8 +182,20 @@ function stageBody() {
   wrap.push(
     h(
       'div',
-      { class: `stage-world ${world ? '' : 'is-empty'}` },
-      world ? world.name : '还没有选择世界'
+      { class: 'stage-head' },
+      h('div', { class: `stage-world ${world ? '' : 'is-empty'}` }, world ? world.name : '还没有选择世界'),
+      world
+        ? h(
+            'button',
+            {
+              class: 'btn btn-sm btn-ghost stage-switch',
+              title: '切换世界：去世界页挑另一个',
+              onclick: () => document.querySelector('[data-route="worlds"]')?.click(),
+            },
+            icon('switch'),
+            '切换世界'
+          )
+        : null
     )
   );
 
