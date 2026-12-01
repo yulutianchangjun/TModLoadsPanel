@@ -198,6 +198,7 @@ document.addEventListener('click', async (e) => {
   if (!btn) return;
   const act = btn.dataset.act;
   try {
+    if (act === 'world-create') worlds.openCreateDialog();
     if (act === 'reload-worlds') {
       await refreshWorlds();
       toast('已重新扫描世界', 'ok');

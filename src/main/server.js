@@ -86,6 +86,7 @@ class ServerManager extends EventEmitter {
     this._intentionalStop = false;
     this.serverVersions = { terraria: '', tml: '' };
     this._worldRejected = false;
+    this._noise = 0;
   }
 
   /* ---------------------------------------------------------------- 快照 */
@@ -146,6 +147,11 @@ class ServerManager extends EventEmitter {
     if (this.state === 'running' || this.state === 'starting') {
       throw new Error('服务端已在运行');
     }
+    // 上一台还在收尾时不能开新的：旧进程仍占着端口，新进程会绑不上，
+    // 玩家连过去其实连的还是旧的那台 —— 这就是"关了旧的却还在进旧服"的原因
+    if (this.state === 'stopping') {
+      throw new Error('上一台服务端还在退出中，请等它完全停下再启动');
+    }
     const install = this.paths().installDir;
     const save = this.paths().saveDir;
     if (!install) throw new Error('还没有指定 tModLoader 安装目录');
@@ -162,20 +168,19 @@ class ServerManager extends EventEmitter {
       ? path.join(install, 'dotnet', 'dotnet.exe')
       : 'dotnet';
 
-    const args = [
-      dll,
-      '-server',
-      '-config',
-      cfgFile,
-      '-tmlsavedirectory',
-      save,
-      job.steam ? '-steam' : '-nosteam',
-      job.upnp ? '' : '-noupnp',
-    ].filter(Boolean);
+    // Steam 库里的安装：什么 flag 都不要传，让 tModLoader 自己按工作目录识别 Steam，
+    // 它才会去工坊目录找 mod。显式 -steam 和 -nosteam 都会让它走另一条路径：
+    // -nosteam 看不到工坊 mod（跑成纯净版并清空 enabled.json），-steam 则在直连 dotnet 时加载不到。
+    // 只有不在 steamapps 下的手工安装才显式关掉 Steam。
+    const steamManaged = /[\\/]steamapps[\\/]/i.test(install);
+    const args = [dll, '-server', '-config', cfgFile, '-tmlsavedirectory', save];
+    if (!steamManaged) args.push('-nosteam');
+    if (!job.upnp) args.push('-noupnp');
 
     this.world = job.worldName || path.basename(job.worldFile, '.wld');
     this.port = job.port;
     this.loadPercent = 0;
+    this._noise = 0;
     this.lastError = '';
     this._intentionalStop = false;
     this.state = 'starting';
@@ -298,6 +303,17 @@ class ServerManager extends EventEmitter {
       this.lastError = line.slice(0, 300);
     }
 
+    // 装了几十个 mod 之后，tML 会刷成千上万行「added Terraria.X to 254」的注册日志。
+    // 这些 DEBUG 噪音会把真正有用的行挤出缓冲区（"Adding Content" 就是这么被冲掉的），
+    // 所以折叠起来只留一条说明，细节仍然写在服务端自己的日志文件里。
+    if (/^added\s+\S+\s+to\s+\d+$/i.test(line) || /^added\s+.*\s+to\s+\d+$/i.test(line)) {
+      this._noise = (this._noise || 0) + 1;
+      if (this._noise === 1) {
+        this.log('dim', '（tML 正在注册 mod 内容，大量 added 行已折叠，完整内容见服务端日志）');
+      }
+      return;
+    }
+
     let level = 'info';
     if (RE.fatal.test(line)) level = 'err';
     else if (RE.join.test(line)) level = 'join';
@@ -315,6 +331,7 @@ class ServerManager extends EventEmitter {
     if (this.lines.length > 3000) this.lines.splice(0, this.lines.length - 3000);
     if (!opts.quiet) this.emit('log', line);
   }
+
 
   /* -------------------------------------------------------------- 玩家 */
 
@@ -430,49 +447,100 @@ class ServerManager extends EventEmitter {
   /* ---------------------------------------------------------------- 停止 */
 
   async stop(reason = 'manual') {
-    if (!this.proc || this.state === 'stopped') return;
-    if (this.state === 'stopping') return;
+    if (!this.proc || this.state === 'stopped') return true;
+    if (this.state === 'stopping') return false;
+
+    const wasStarting = this.state === 'starting';
     this._intentionalStop = true;
     this._stoppingReason = reason;
     this.state = 'stopping';
     this.emit('state', this.snapshot());
-    this.log('sys', '正在停止服务端，等待世界落盘');
 
     const proc = this.proc;
-    const exited = new Promise((resolve) => {
-      const timer = setTimeout(() => resolve(false), 26000);
-      proc.onExit(() => {
-        clearTimeout(timer);
-        resolve(true);
-      });
+    const pid = proc.pid;
+    let gone = false;
+    proc.onExit(() => {
+      gone = true;
     });
 
-    // 先明确存档，再 exit；exit 自身也会存一次，双保险
-    try {
-      proc.write('save\r');
-    } catch {
-      /* ignore */
-    }
-    await new Promise((r) => setTimeout(r, 1400));
-    try {
-      proc.write('exit\r');
-    } catch {
-      /* ignore */
-    }
-
-    let ok = await exited;
-    if (!ok) {
-      this.log('warn', '服务端未在 26 秒内退出，强制结束进程');
+    if (wasStarting) {
+      // 世界还在加载时命令处理器没就绪，发 save/exit 只会被当成无效命令，
+      // 白白等二十几秒。这种情况直接结束进程，反正还没开始接待玩家。
+      this.log('sys', '服务端尚未加载完成，直接终止');
+    } else {
+      this.log('sys', '正在停止服务端，等待世界落盘');
       try {
-        proc.kill();
+        proc.write('save\r');
       } catch {
         /* ignore */
       }
-      await new Promise((r) => setTimeout(r, 1200));
-      ok = await Promise.race([exited, new Promise((r) => setTimeout(() => r(false), 2000))]);
+      await new Promise((r) => setTimeout(r, 1500));
+      try {
+        proc.write('exit\r');
+      } catch {
+        /* ignore */
+      }
     }
-    // onExit 里会做收尾
-    return ok;
+
+    const limit = wasStarting ? 6000 : 25000;
+    const t0 = Date.now();
+    while (!gone && Date.now() - t0 < limit) await new Promise((r) => setTimeout(r, 200));
+
+    if (!gone) {
+      this.log('warn', '服务端没有自己退出，结束整个进程树');
+      await this._killTree(pid);
+      const t1 = Date.now();
+      while (!gone && Date.now() - t1 < 8000) await new Promise((r) => setTimeout(r, 200));
+    }
+
+    // 进程没了不等于端口立刻放掉，等它真正释放，否则下一次启动会绑不上
+    const freed = await this._waitPortFree(this.port, 8000);
+    if (!freed) this.log('warn', `端口 ${this.port} 仍未释放，可能有别的程序占着`);
+    else this.log('sys', `端口 ${this.port} 已释放`);
+
+    return gone;
+  }
+
+  /** 结束整棵进程树：dotnet 可能带子进程，只杀父进程会留孤儿占端口 */
+  async _killTree(pid) {
+    if (!pid) return;
+    try {
+      const { execFile } = require('child_process');
+      await new Promise((resolve) => {
+        execFile('taskkill', ['/PID', String(pid), '/T', '/F'], { windowsHide: true }, () => resolve());
+      });
+    } catch {
+      /* 没有 taskkill 就退回 pty 自己的 kill */
+    }
+    try {
+      this.proc?.kill();
+    } catch {
+      /* ignore */
+    }
+  }
+
+  /** 等端口真正可绑定 */
+  _waitPortFree(port, timeoutMs) {
+    const net = require('net');
+    const tryOnce = () =>
+      new Promise((resolve) => {
+        const srv = net.createServer();
+        srv.once('error', () => resolve(false));
+        srv.once('listening', () => srv.close(() => resolve(true)));
+        try {
+          srv.listen(port, '0.0.0.0');
+        } catch {
+          resolve(false);
+        }
+      });
+    return (async () => {
+      const t0 = Date.now();
+      while (Date.now() - t0 < timeoutMs) {
+        if (await tryOnce()) return true;
+        await new Promise((r) => setTimeout(r, 300));
+      }
+      return false;
+    })();
   }
 
   _handleExit(code) {

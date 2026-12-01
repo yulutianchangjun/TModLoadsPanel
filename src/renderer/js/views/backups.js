@@ -1,4 +1,4 @@
-import { h, icon, clear, bytes, dateTime, relTime, toast, dialog } from '../ui.js';
+import { h, icon, clear, mountNodes, bytes, dateTime, relTime, toast, dialog } from '../ui.js';
 import { state, subscribe, refreshBackups, isRunning } from '../store.js';
 
 let root = null;
@@ -26,7 +26,7 @@ async function doRestore(snap) {
       try {
         await window.panel.restoreBackup(snap.dir ? snap.id : snap.id);
         await refreshBackups();
-        clear(root).append(...body());
+        mountNodes(root, body());
         toast('已还原，快照中的文件已写回世界目录', 'ok');
       } catch (e) {
         toast(e.message, 'err');
@@ -45,7 +45,7 @@ async function doRemove(snap) {
       try {
         await window.panel.removeBackup(snap.id);
         await refreshBackups();
-        clear(root).append(...body());
+        mountNodes(root, body());
         toast('已删除', 'ok');
       } catch (e) {
         toast(e.message, 'err');
@@ -132,7 +132,7 @@ function body() {
                 try {
                   await window.panel.createBackup();
                   await refreshBackups();
-                  clear(root).append(...body());
+                  mountNodes(root, body());
                   toast('快照已创建', 'ok');
                 } catch (e) {
                   toast(e.message, 'err');
@@ -203,8 +203,8 @@ function body() {
 
 export function mount(el) {
   root = el;
-  clear(root).append(...body());
+  mountNodes(root, body());
   subscribe((keys) => {
-    if (keys.some((k) => ['backups', 'config', 'boot'].includes(k))) clear(root).append(...body());
+    if (keys.some((k) => ['backups', 'config', 'boot'].includes(k))) mountNodes(root, body());
   });
 }

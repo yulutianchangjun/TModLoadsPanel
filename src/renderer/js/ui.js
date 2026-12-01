@@ -35,6 +35,16 @@ export function clear(el) {
   return el;
 }
 
+/**
+ * 用一组节点重绘容器。
+ * 必须过滤 null/undefined —— 直接 append(null) 会在界面上渲染出一个字面量「null」。
+ */
+export function mountNodes(el, nodes) {
+  clear(el);
+  el.append(...nodes.filter((n) => n !== null && n !== undefined && n !== false));
+  return el;
+}
+
 /* ------------------------------------------------------------- 格式化 */
 
 export function bytes(n) {

@@ -84,6 +84,17 @@ export async function refreshAll() {
   await Promise.allSettled([refreshWorlds(), refreshMods(), refreshBackups()]);
 }
 
+/**
+ * 选定要开的世界。
+ * 必须走这里：以前各页直接改 state.selectedWorld，总览收不到通知，
+ * 于是就出现"选了世界还得手动重新扫描一次总览才认"的现象。
+ */
+export async function selectWorld(name) {
+  const next = await window.panel.saveConfig({ server: { world: name } });
+  set({ config: next, selectedWorld: name }, ['selectedWorld', 'config']);
+  return next;
+}
+
 /* ------------------------------------------------------------ 便捷查询 */
 
 export function currentWorld() {

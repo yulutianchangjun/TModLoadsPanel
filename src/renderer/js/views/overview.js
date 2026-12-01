@@ -432,7 +432,7 @@ export function mount(el) {
   asideEl = el.querySelector('[data-aside]');
   render();
   subscribe((keys) => {
-    if (keys.some((k) => ['server', 'worlds', 'net', 'config', 'boot', 'progress', 'mods', 'backups'].includes(k))) render();
+    if (keys.some((k) => ['server', 'worlds', 'net', 'config', 'boot', 'progress', 'mods', 'backups', 'selectedWorld'].includes(k))) render();
   });
 
   // 运行时长每秒走一格：只改那一行文字，不重绘整页

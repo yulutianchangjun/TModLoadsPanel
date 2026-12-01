@@ -1,5 +1,5 @@
-import { h, icon, clear, toast } from '../ui.js';
-import { state, subscribe } from '../store.js';
+import { h, icon, clear, mountNodes, toast } from '../ui.js';
+import { state, subscribe, selectWorld } from '../store.js';
 
 let root = null;
 let draft = null;
@@ -46,7 +46,7 @@ function pathRow(kind, value, hint) {
               state.paths = boot.paths;
               state.installs = boot.installs;
               state.saves = boot.saves;
-              clear(root).append(...body());
+              mountNodes(root, body());
               toast('路径已保存', 'ok');
             } catch (e) {
               toast(e.message, 'err');
@@ -97,7 +97,16 @@ function body() {
   /* 服务端 */
   const worldSelect = h(
     'select',
-    { onchange: (e) => (draft.world = e.target.value) },
+    {
+      onchange: async (e) => {
+        try {
+          await selectWorld(e.target.value);
+          mountNodes(root, body());
+        } catch (err) {
+          toast(err.message, 'err');
+        }
+      },
+    },
     h('option', { value: '' }, worlds.length ? '未选择' : '没有可选的世界'),
     ...worlds.map((w) => h('option', { value: w.name, selected: w.name === s.world }, w.name))
   );
@@ -117,8 +126,12 @@ function body() {
         'div',
         {},
         check('自动端口映射（UPnP）', s.upnp, (v) => (draft.upnp = v), '路由器支持 UPnP 时会自动开端口，免去手工映射'),
-        check('通过 Steam 联机', s.steam, (v) => (draft.steam = v), '好友可以直接从 Steam 列表加入；不勾则只能靠 IP 连接'),
-        check('作弊防护（secure）', s.secure, (v) => (draft.secure = v), '会拒绝部分客户端行为，装了某些模组时可能出现异常')
+        check('作弊防护（secure）', s.secure, (v) => (draft.secure = v), '会拒绝部分客户端行为，装了某些模组时可能出现异常'),
+        h(
+          'p',
+          { class: 'field-hint', style: 'margin-top:10px' },
+          'Steam 支持现在是常开的：创意工坊订阅的模组只存在 Steam 目录里，一旦用 -nosteam 启动，服务端就看不到它们，会跑成纯净版，还会把 enabled.json 清空。所以面板不会关闭 Steam 支持。'
+        )
       ),
       null
     )
@@ -231,7 +244,6 @@ function body() {
                 password: draft.password,
                 motd: draft.motd,
                 upnp: draft.upnp,
-                steam: draft.steam,
                 secure: draft.secure,
               },
               behavior: {
@@ -264,7 +276,7 @@ function body() {
         class: 'btn btn-ghost',
         onclick: () => {
           buildDraft();
-          clear(root).append(...body());
+          mountNodes(root, body());
           toast('已还原为上次保存的值');
         },
       },
@@ -286,7 +298,6 @@ function buildDraft() {
     password: s.server?.password ?? '',
     motd: s.server?.motd ?? '',
     upnp: s.server?.upnp ?? true,
-    steam: s.server?.steam ?? false,
     secure: s.server?.secure ?? false,
     autoRestart: s.behavior?.autoRestart ?? true,
     autoSaveMin: s.behavior?.autoSaveMin ?? 10,
@@ -303,11 +314,11 @@ function buildDraft() {
 export function mount(el) {
   root = el;
   buildDraft();
-  clear(root).append(...body());
+  mountNodes(root, body());
   subscribe((keys) => {
     // 只在路径变化时重画，避免正在输入的字段被冲掉
     if (keys.some((k) => ['paths', 'worlds'].includes(k))) {
-      clear(root).append(...body());
+      mountNodes(root, body());
     }
   });
 }

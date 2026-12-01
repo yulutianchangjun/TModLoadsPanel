@@ -6,6 +6,8 @@ const path = require('path');
 const config = require('./config');
 const detect = require('./detect');
 const net = require('./network');
+const modsApi = require('./mods');
+const worldsApi = require('./worlds');
 const { ServerManager, nowStamp } = require('./server');
 const { BackupManager } = require('./backup');
 
@@ -47,6 +49,10 @@ function broadcast(channel, payload) {
 
 server.on('state', (snap) => {
   broadcast('server:state', snap);
+  // 记住这次跑起来的 tML 版本，下次扫工坊 mod 才知道该挑哪个构建目录
+  if (snap.state === 'running' && snap.versions?.tml && config.get('paths.tmlVersion') !== snap.versions.tml) {
+    config.save({ paths: { tmlVersion: snap.versions.tml } });
+  }
   updateTray();
   syncKeepAwake();
 });
@@ -143,6 +149,16 @@ async function startServer(payload) {
   if (!check.free) {
     throw new Error(`端口 ${job.port} 已被占用，换一个端口或先关掉占用的程序`);
   }
+
+  // 开服前把用户勾选的模组名单重新写回 enabled.json：
+  // tModLoader 会删掉加载失败的条目，不还原的话用户的勾选会一次次被抹掉
+  const { saveDir } = resolvedPaths();
+  const desired = config.get('mods.desired', []);
+  if (saveDir && Array.isArray(desired) && desired.length) {
+    const applied = modsApi.applyDesired(saveDir, desired);
+    server.log('sys', `已启用 ${applied.length} 个模组：${applied.join('、')}`);
+  }
+
   return server.start(job);
 }
 
@@ -231,6 +247,7 @@ handle('env:setPath', ({ kind, dir }) => {
 
 handle('data:worlds', () => {
   const { saveDir } = resolvedPaths();
+
   const worlds = detect.scanWorlds(saveDir);
   const s = config.load();
   // 服务端内置的泰拉瑞亚版本决定它能读的世界格式
@@ -239,8 +256,92 @@ handle('data:worlds', () => {
 
 handle('data:mods', () => {
   const { saveDir } = resolvedPaths();
-  const info = detect.scanMods(saveDir);
-  return { ...info, saveDir };
+  const desired = config.get('mods.desired', []);
+  let info = modsApi.scan({ saveDir, tmlVersion: currentTmlVersion() });
+
+  // tModLoader 启动时会把它加载不了的条目从 enabled.json 里直接删掉，
+  // 用户勾选的名单存在面板这边。两边对不上就合并还原 —— 既保住面板里的选择，
+  // 也保住用户进游戏后又手动开的那些。不然就会出现「每次都得重新启用」。
+  if (Array.isArray(desired) && (desired.length || info.enabled.length)) {
+    const merged = [...new Set([...desired, ...info.enabled])];
+    const lost = desired.filter((n) => !info.enabled.includes(n));
+    const sameSet =
+      merged.length === info.enabled.length && merged.every((n) => info.enabled.includes(n));
+    if (!sameSet) {
+      modsApi.writeEnabled(saveDir, merged);
+      info = modsApi.scan({ saveDir, tmlVersion: currentTmlVersion() });
+      info.restored = lost.length;
+    }
+    // 头一次用面板时 desired 是空的，把游戏里的现状收编成面板的选择
+    const desiredSame =
+      merged.length === desired.length && merged.every((n) => desired.includes(n));
+    if (!desiredSame) config.save({ mods: { desired: merged } });
+  }
+  return info;
+});
+
+/** tML 版本决定工坊 mod 该用哪个构建目录；跑过一次之后缓存下来，扫描时不用再猜 */
+function currentTmlVersion() {
+  return server.snapshot().versions.tml || config.get('paths.tmlVersion', '');
+}
+
+handle('mods:setEnabled', ({ name, enabled }) => {
+  const { saveDir } = resolvedPaths();
+  if (!saveDir) throw new Error('还没有指定存档目录');
+  const list = modsApi.setEnabled(saveDir, name, Boolean(enabled));
+  config.save({ mods: { desired: list } });
+  return modsApi.scan({ saveDir, tmlVersion: currentTmlVersion() });
+});
+
+handle('mods:setAll', ({ names, enabled }) => {
+  const { saveDir } = resolvedPaths();
+  if (!saveDir) throw new Error('还没有指定存档目录');
+  if (!Array.isArray(names) || !names.length) throw new Error('没有可操作的模组');
+  const list = modsApi.setAllEnabled(saveDir, names, Boolean(enabled));
+  config.save({ mods: { desired: list } });
+  return modsApi.scan({ saveDir, tmlVersion: currentTmlVersion() });
+});
+
+handle('mods:prune', () => {
+  const { saveDir } = resolvedPaths();
+  const list = modsApi.pruneOrphans(saveDir);
+  config.save({ mods: { desired: list } });
+  return modsApi.scan({ saveDir, tmlVersion: currentTmlVersion() });
+});
+
+/* ------------------------------------------------------------ 世界管理 */
+
+handle('world:create', (opts) => {
+  const { saveDir, installDir } = resolvedPaths();
+  if (!saveDir) throw new Error('还没有指定存档目录');
+  if (!installDir) throw new Error('还没有指定 tModLoader 安装目录');
+  // 建图要占一个端口和一份内存，正在跑服务端的时候先拦下
+  if (server.isAlive()) throw new Error('先停止当前服务端再建图，两套服务端同时跑会抢资源');
+
+  const bus = worldsApi.create({ saveDir, installDir, runtimeDir: app.getPath('userData'), ...opts });
+  bus.on('log', (line) => broadcast('world:create-log', line));
+  bus.on('progress', (p) => broadcast('world:create-progress', p));
+  bus.on('done', (info) => broadcast('world:create-done', info));
+  bus.on('fail', (msg) => broadcast('world:create-fail', msg));
+  return { started: true };
+});
+
+handle('world:rename', ({ oldName, newName }) => {
+  const { saveDir } = resolvedPaths();
+  if (server.isAlive()) throw new Error('先停止服务端再改世界名');
+  const res = worldsApi.rename(saveDir, oldName, newName);
+  const s = config.load();
+  if (s.server.world === oldName) config.save({ server: { world: res.name } });
+  return res;
+});
+
+handle('world:remove', ({ name }) => {
+  const { saveDir } = resolvedPaths();
+  if (server.isAlive()) throw new Error('先停止服务端再删除世界');
+  const res = worldsApi.remove(saveDir, name);
+  const s = config.load();
+  if (s.server.world === name) config.save({ server: { world: '' } });
+  return res;
 });
 
 handle('data:backups', () => ({ snapshots: backups.list(), game: detect.scanGameBackups(resolvedPaths().saveDir) }));
@@ -466,6 +567,8 @@ async function runE2E(worldName) {
     await sleep(1800);
     server.command('playing');
     await sleep(1800);
+    const modLines = server.getLines(0).filter((l) => /Adding Content/i.test(l.text));
+    tag(`加载内容 ${modLines.length} 条：${modLines.map((l) => l.text.replace(/.*Adding Content:\s*/, '')).join(' / ')}`);
     tag(`日志尾部：${server.getLines(6).map((l) => l.text).join(' / ')}`);
 
     await js(`document.querySelector('[data-route="console"]').click()`);

@@ -26,6 +26,14 @@ contextBridge.exposeInMainWorld('panel', {
   mods: () => call('data:mods'),
   backups: () => call('data:backups'),
 
+  setModEnabled: (name, enabled) => call('mods:setEnabled', { name, enabled }),
+  setAllMods: (names, enabled) => call('mods:setAll', { names, enabled }),
+  pruneMods: () => call('mods:prune'),
+
+  createWorld: (opts) => call('world:create', opts),
+  renameWorld: (oldName, newName) => call('world:rename', { oldName, newName }),
+  removeWorld: (name) => call('world:remove', { name }),
+
   saveConfig: (patch) => call('config:save', patch),
 
   start: (payload) => call('server:start', payload),
@@ -59,4 +67,9 @@ contextBridge.exposeInMainWorld('panel', {
   onBlocked: (h) => on('server:blocked', h),
   onNotice: (h) => on('server:notice', h),
   onCmd: (h) => on('server:cmd', h),
+
+  onWorldCreateLog: (h) => on('world:create-log', h),
+  onWorldCreateProgress: (h) => on('world:create-progress', h),
+  onWorldCreateDone: (h) => on('world:create-done', h),
+  onWorldCreateFail: (h) => on('world:create-fail', h),
 });

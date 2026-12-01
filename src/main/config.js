@@ -11,6 +11,8 @@ const DEFAULTS = {
   paths: {
     installDir: '',
     saveDir: '',
+    // 上次跑起来的 tModLoader 版本，用来挑工坊 mod 的构建目录
+    tmlVersion: '',
   },
   server: {
     world: '',
@@ -35,6 +37,11 @@ const DEFAULTS = {
     scheduleRestartEnabled: false,
     scheduleRestartHours: 6,
     keepAwake: true,
+  },
+  // 面板自己的"期望启用"名单。tModLoader 会删掉加载失败的条目，
+  // 有这份副本才能在每次开服前把用户的选择还原回去。
+  mods: {
+    desired: [],
   },
   backup: {
     enabled: true,
