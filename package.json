@@ -11,7 +11,10 @@
     "start": "electron .",
     "dev": "electron . --dev",
     "icon": "node scripts/make-icon.js",
-    "dist": "npm run icon && electron-builder --win --x64"
+    "pack": "electron-builder --win dir --x64 -c.electronDist=node_modules/electron/dist -c.win.signAndEditExecutable=false -c.directories.output=dist",
+    "patch": "node scripts/sign-exe.js",
+    "setup": "electron-builder --win nsis --x64 --prepackaged dist/win-unpacked -c.directories.output=dist",
+    "dist": "npm run icon && npm run pack && npm run patch && npm run setup"
   },
   "devDependencies": {
     "electron": "^34.0.0",
