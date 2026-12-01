@@ -1,5 +1,5 @@
 // 验证打包产物里的原生模块二进制是否能用（ABI 是否与打包的 Electron 匹配）
-const p = 'E:/OnlyMyDemo/Terraria_demo/TModLoadsPanel/dist-build3/win-unpacked/resources/app.asar.unpacked/node_modules/@homebridge/node-pty-prebuilt-multiarch';
+const p = 'E:/OnlyMyDemo/Terraria_demo/TModLoadsPanel/dist/win-unpacked/resources/app.asar.unpacked/node_modules/@homebridge/node-pty-prebuilt-multiarch';
 const pty = require(p);
 console.log('LOADED', typeof pty.spawn);
 const term = pty.spawn('cmd.exe', ['/c', 'echo PTY_IN_PACKAGED_OK'], { cols: 80, rows: 24 });
